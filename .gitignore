@@ -1,0 +1,24 @@
+# Local environment secrets; commit only example templates.
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# Dependencies and generated build output.
+node_modules/
+**/node_modules/
+dist/
+build/
+**/dist/
+**/build/
+*.log
+**/logs/
+
+# Local tooling and walkthrough artifacts.
+.snapshots/
+.walkthrough-captures/
+client/public/walkthrough-seed.html

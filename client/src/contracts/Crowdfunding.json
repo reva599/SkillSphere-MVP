@@ -1,0 +1,31 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        { "internalType": "address payable", "name": "owner", "type": "address" },
+        { "internalType": "uint256", "name": "goalAmount", "type": "uint256" }
+      ],
+      "name": "createCampaign",
+      "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [{ "internalType": "uint256", "name": "campaignId", "type": "uint256" }],
+      "name": "contribute",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        { "indexed": true, "internalType": "uint256", "name": "campaignId", "type": "uint256" },
+        { "indexed": true, "internalType": "address", "name": "contributor", "type": "address" },
+        { "indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256" }
+      ],
+      "name": "ContributionMade",
+      "type": "event"
+    }
+  ]
+}
