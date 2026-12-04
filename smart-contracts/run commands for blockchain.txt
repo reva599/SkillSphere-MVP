@@ -1,3 +1,9 @@
-Start Ganache UI or Ganache CLI on http://127.0.0.1:7545
+Set SEPOLIA_RPC_URL and PRIVATE_KEY in smart-contracts/.env.
+Use a Sepolia test wallet funded with Sepolia test ETH. Never use a mainnet wallet.
+
+From the smart-contracts directory:
+npm ci
 npx hardhat compile
-npx hardhat run scripts/deploy.js --network ganache
+npm run deploy:sepolia
+
+For local-only Ganache (chain ID 1337), use npm run deploy:ganache instead.

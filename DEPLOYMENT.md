@@ -1,44 +1,51 @@
-# SkillSphere Deployment
+# SkillSphere Sepolia Setup
 
-## Local Ganache Setup
+The active target network is Sepolia (chain ID `11155111`). The configured public read RPC is `https://ethereum-sepolia-rpc.publicnode.com`. Ganache remains available only for local development.
 
-Your selected network is Ganache Local:
+## Deploy SkillSphere Contracts
 
-- RPC: `http://127.0.0.1:7545`
-- Chain ID: `1337`
+Create `smart-contracts/.env` from `.env.example`. Keep the deployer's private key only in this ignored local file. Use a new Sepolia test wallet and fund it with Sepolia test ETH.
 
-Start Ganache and keep it running. From `smart-contracts/`, compile and deploy:
+```env
+SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
+PRIVATE_KEY=0x<your-new-sepolia-test-wallet-private-key>
+```
+
+From `smart-contracts/`, deploy the SkillSphere contract suite:
 
 ```powershell
 npm ci
 npx hardhat compile
-npm run deploy:ganache
+npm run deploy:sepolia
 ```
 
-The deployment script updates contract addresses in `client/src/contracts/` and the local `server/.env`. Start the app from the project root in separate terminals:
+The deploy script checks for chain ID `11155111`, then writes generated addresses to `client/src/contracts/` and the local `server/.env`. Commit and push the generated client address files. Copy the new contract addresses into your Render environment. Use the same Sepolia wallet for the backend `PRIVATE_KEY` if the certificate contract remains owned by the deployer; that signer needs enough Sepolia test ETH to pay transaction fees.
 
-```powershell
-npm run dev:server
-npm run dev
-```
+The simple demo contract is a separate project at `smart-contracts/my-first-contract/`; its own `.env.example` and `npm run deploy:sepolia` deploy only `MyFirstContract`.
 
-The Vite frontend runs locally and uses Ganache. Resetting or replacing the Ganache workspace clears its contracts; redeploy them afterward. Never put a wallet key in a Vite variable or commit `.env` files.
+## Deploy the API
 
-## Optional Public Hosting
+Create a Render Web Service from this repository with root directory `server`, build command `npm ci`, start command `npm start`, and health-check path `/`.
 
-Ganache on `127.0.0.1` is reachable only from your own computer. A hosted Render backend cannot reach your local Ganache. For a public hosted app, first choose and deploy to a public test network such as Sepolia. The sample value below is a placeholder, not a working URL:
+Set `NODE_ENV=production`, Neon `DATABASE_URL`, `PGSSL=true`, a new `JWT_SECRET`, `CHAIN_ID=11155111`, `BLOCKCHAIN_NETWORK=Sepolia`, `RPC_URL`, `PRIVATE_KEY`, and the newly deployed contract addresses. Set `CLIENT_URL` and `CLIENT_URLS` to the exact Vercel domain. Configure `GEMINI_API_KEY` and Pinata credentials only if those features are enabled. Run `npm run db:migrate` once against the production database before sending traffic. Render supplies `PORT`.
+
+## Deploy the Frontend
+
+Import the GitHub repository into Vercel with root directory `client`, build command `npm run build`, and output directory `dist`. The SPA rewrite is in `client/vercel.json`.
+
+Set these Vercel environment variables:
 
 ```env
-SEPOLIA_RPC_URL=https://your-sepolia-rpc-endpoint
-PRIVATE_KEY=your-dedicated-sepolia-deployer-private-key
+VITE_API_URL=https://<your-render-service>.onrender.com/api
+VITE_CHAIN_ID=11155111
+VITE_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
+VITE_ADMIN_WALLET=<public-admin-wallet-address>
 ```
 
-For that optional Sepolia deployment, fund the deployer with Sepolia test ETH and run `npm run deploy:sepolia` from `smart-contracts/`. Set the backend `CHAIN_ID=11155111`, `BLOCKCHAIN_NETWORK=Sepolia`, `RPC_URL`, and the generated contract addresses. Set the Vercel `VITE_CHAIN_ID=11155111`, `VITE_RPC_URL`, and `VITE_API_URL` values. Vite `VITE_*` variables are public in the browser bundle; never put secrets in them.
+`VITE_*` values are included in public browser code. Never put a private key, JWT secret, database URL, or provider secret there. After Vercel creates its production domain, ensure Render's `CLIENT_URL` and `CLIENT_URLS` include it, then redeploy the API.
 
-## Hosting Targets
+## Ganache Local Development
 
-For a public frontend, use Vercel with root directory `client`, build command `npm run build`, and output directory `dist`. `client/vercel.json` provides the SPA route rewrite.
+Ganache uses chain ID `1337` and RPC `http://127.0.0.1:7545`. Select it by setting `VITE_CHAIN_ID=1337`, `CHAIN_ID=1337`, and `RPC_URL=http://127.0.0.1:7545`, then deploy with `npm run deploy:ganache` from `smart-contracts/`. Resetting Ganache clears its contracts; redeploy after a reset.
 
-For a public API, use a Render Web Service with root directory `server`, build command `npm ci`, start command `npm start`, and health check `/`. Set `DATABASE_URL`, rotated `JWT_SECRET`, exact frontend domain in `CLIENT_URL` and `CLIENT_URLS`, and the selected public-chain settings in Render's environment. Run `npm run db:migrate` once against the production database before serving traffic. Render supplies `PORT`.
-
-Before public deployment, rotate credentials that appeared in the repository's earlier public commit, including wallet keys, JWT/admin secrets, database credentials, and provider/API keys. Do not deploy these unaudited contracts to mainnet.
+Before public deployment, rotate credentials that were present in the earlier public GitHub commit, including wallet keys, JWT/admin secrets, database credentials, and provider/API keys. These contracts are not audited; do not use mainnet.

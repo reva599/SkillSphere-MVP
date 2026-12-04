@@ -1,21 +1,26 @@
 # SkillSphere Smart Contracts
 
-This workspace is configured for Ganache as the local blockchain network.
+The configured public test network is Sepolia (chain ID `11155111`). Keep `SEPOLIA_RPC_URL` and `PRIVATE_KEY` in the ignored `.env` file. Use a dedicated Sepolia test wallet funded with test ETH; never use a mainnet key.
 
-## Ganache Setup
+## Deploy SkillSphere to Sepolia
 
-1. Start Ganache on `http://127.0.0.1:7545`
-2. Optional: set `GANACHE_RPC_URL` if you use a different RPC URL
-3. Optional: set `GANACHE_CHAIN_ID` if your Ganache workspace does not use `1337`
-4. Optional: set `GANACHE_USE_PRIVATE_KEY=true` and `PRIVATE_KEY` to deploy from a specific funded account. By default, Hardhat uses Ganache's unlocked accounts.
+From this directory:
 
-The Hardhat config targets the `paris` EVM for Ganache compatibility. Newer
-targets such as `cancun` can produce bytecode that older Ganache versions reject
-with `invalid opcode`.
+```powershell
+npm ci
+npx hardhat compile
+npm run deploy:sepolia
+```
 
-## Common Commands
+On success, the deploy script updates client address files and the local `server/.env`. Copy the generated addresses and signer configuration into the hosted backend's environment before deploying the web app.
 
-- `npm run compile`
-- `npm run deploy:ganache`
+## Optional Local Ganache
 
-After deployment, the script updates the client contract address files automatically.
+Ganache remains available for local-only testing on `http://127.0.0.1:7545`, chain ID `1337`:
+
+```powershell
+npm run compile
+npm run deploy:ganache
+```
+
+The compiler targets the `paris` EVM for compatibility with older Ganache versions.
