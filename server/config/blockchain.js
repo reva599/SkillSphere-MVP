@@ -1,10 +1,7 @@
 const { ethers } = require("ethers");
 require("dotenv").config();
 const { getGanacheProvider } = require("../services/ganacheProvider");
-
-const DAO = require("../../smart-contracts/artifacts/contracts/DAO.sol/DAO.json");
-const SkillToken = require("../../smart-contracts/artifacts/contracts/SkillToken.sol/SkillToken.json");
-const Certificate = require("../../smart-contracts/artifacts/contracts/Certificate.sol/Certificate.json");
+const { DAO_ABI, SKILL_TOKEN_ABI, CERTIFICATE_ABI } = require("./contractAbis");
 
 const provider = getGanacheProvider();
 
@@ -25,9 +22,9 @@ const createContract = (address, abi, label) => {
   }
 };
 
-const dao = createContract(process.env.DAO_ADDRESS, DAO.abi, "DAO");
-const token = createContract(process.env.TOKEN_ADDRESS || process.env.NFT_ADDRESS, SkillToken.abi, "SkillToken");
-const certificate = createContract(process.env.CERT_ADDRESS || process.env.CERTIFICATE_ADDRESS, Certificate.abi, "Certificate");
+const dao = createContract(process.env.DAO_ADDRESS, DAO_ABI, "DAO");
+const token = createContract(process.env.TOKEN_ADDRESS || process.env.NFT_ADDRESS, SKILL_TOKEN_ABI, "SkillToken");
+const certificate = createContract(process.env.CERT_ADDRESS || process.env.CERTIFICATE_ADDRESS, CERTIFICATE_ABI, "Certificate");
 
 module.exports = {
   provider,

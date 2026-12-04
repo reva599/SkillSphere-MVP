@@ -1,8 +1,7 @@
 const { ethers } = require("ethers");
 const { getIO } = require("../config/socket");
 const { GANACHE_RPC_URL, getGanacheProvider, resetGanacheProvider, withRpcRetry } = require("./ganacheProvider");
-
-const DAO = require("../../smart-contracts/artifacts/contracts/DAO.sol/DAO.json");
+const { DAO_ABI } = require("../config/contractAbis");
 
 let initialized = false;
 let pollingTimer = null;
@@ -77,7 +76,7 @@ const pollDaoEvents = async (address) => {
 
   try {
     await withRpcRetry(async (provider) => {
-      const contract = new ethers.Contract(address, DAO.abi, provider);
+      const contract = new ethers.Contract(address, DAO_ABI, provider);
       contract.removeAllListeners?.();
 
       let latestBlock;
