@@ -4,6 +4,7 @@ const { withTimeout } = require("./ganacheProvider");
 
 const CONFIRMATION_TIMEOUT_MS = Number(process.env.CERTIFICATE_TX_TIMEOUT_MS) || 60000;
 const EXPECTED_CHAIN_ID = Number(process.env.CHAIN_ID || process.env.GANACHE_CHAIN_ID || 1337);
+const BLOCKCHAIN_NETWORK = process.env.BLOCKCHAIN_NETWORK || `chain ${EXPECTED_CHAIN_ID}`;
 
 const createBlockchainError = (code, message, details = {}) => {
   const error = new Error(message);
@@ -38,7 +39,7 @@ const normalizeBlockchainError = (error) => {
   ) {
     return createBlockchainError(
       "NETWORK_ERROR",
-      "Blockchain network error. Ensure Ganache Local is running and reachable.",
+      "Blockchain RPC is unavailable. Check the configured network.",
       { cause: error }
     );
   }
@@ -46,7 +47,7 @@ const normalizeBlockchainError = (error) => {
   if (code.includes("TIMEOUT") || lowerMessage.includes("timed out") || lowerMessage.includes("timeout")) {
     return createBlockchainError(
       "TIMEOUT",
-      "Blockchain transaction timed out. Check Ganache and try again.",
+      "Blockchain transaction timed out. Check the network and try again.",
       { cause: error }
     );
   }
@@ -90,7 +91,7 @@ const assertExpectedChain = async () => {
   if (EXPECTED_CHAIN_ID && actualChainId !== EXPECTED_CHAIN_ID) {
     throw createBlockchainError(
       "CHAIN_ID_MISMATCH",
-      `Backend is connected to chain ${actualChainId}, but expected Ganache Local chain ${EXPECTED_CHAIN_ID}.`,
+      `Backend is connected to chain ${actualChainId}, but expected ${BLOCKCHAIN_NETWORK} (${EXPECTED_CHAIN_ID}).`,
       { actualChainId, expectedChainId: EXPECTED_CHAIN_ID }
     );
   }
@@ -105,7 +106,7 @@ const assertContractDeployed = async () => {
   if (!code || code === "0x") {
     throw createBlockchainError(
       "CERTIFICATE_CONTRACT_NOT_DEPLOYED",
-      "Certificate contract is not deployed on the configured Ganache Local network.",
+      "Certificate contract is not deployed on the configured network.",
       { contractAddress: address }
     );
   }

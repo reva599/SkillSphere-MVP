@@ -73,11 +73,11 @@ export const handleApiError = (error, fallbackMessage = "Something went wrong") 
 
   const blockchainMessages = {
     INSUFFICIENT_FUNDS: "Admin wallet has insufficient ETH for gas fees.",
-    NETWORK_ERROR: "Blockchain network error. Ensure Ganache Local is running.",
-    TIMEOUT: "Blockchain transaction timed out. Check Ganache and try again.",
-    CHAIN_ID_MISMATCH: "MetaMask/backend chain mismatch. Connect to Ganache Local and try again.",
-    CERTIFICATE_CONTRACT_NOT_DEPLOYED: "Certificate contract is not deployed on the configured Ganache Local network.",
-    SIGNER_NOT_CONFIGURED: "Admin minting wallet is not configured with a funded Ganache private key.",
+    NETWORK_ERROR: "Blockchain RPC is unavailable. Check the configured network.",
+    TIMEOUT: "Blockchain transaction timed out. Check the network and try again.",
+    CHAIN_ID_MISMATCH: "MetaMask and backend are configured for different blockchain networks.",
+    CERTIFICATE_CONTRACT_NOT_DEPLOYED: "Certificate contract is not deployed on the configured network.",
+    SIGNER_NOT_CONFIGURED: "Admin minting wallet is not configured with a funded account on the configured network.",
   };
 
   if (blockchainMessages[code]) {

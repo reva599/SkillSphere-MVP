@@ -350,7 +350,7 @@ function Crowdfunding() {
       if (code === 4001 || message.toLowerCase().includes("user rejected")) {
         toast.error("Transaction rejected in MetaMask.");
       } else if (code === 4902 || message.toLowerCase().includes("chain")) {
-        toast.error("Switch MetaMask to Ganache and try again.");
+        toast.error("Switch MetaMask to the configured blockchain network and try again.");
       } else if (message.toLowerCase().includes("insufficient funds")) {
         toast.error("Insufficient funds for this contribution and gas.");
       } else if (message.toLowerCase().includes("estimate")) {

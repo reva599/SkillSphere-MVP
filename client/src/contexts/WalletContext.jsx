@@ -9,13 +9,15 @@ export const WalletContext = createContext(null);
 
 const WALLET_KEY = "wallet";
 const WALLET_CONNECTED_KEY = "walletConnected";
-const GANACHE_CHAIN_IDS = new Set(["0x539", "0x7a69"]);
-const GANACHE_NETWORKS = {
+const SUPPORTED_NETWORKS = {
   "0x539": {
     chainId: "0x539",
     chainName: "Ganache Local 1337",
     rpcUrls: [import.meta.env.VITE_GANACHE_RPC_URL || "http://127.0.0.1:7545"],
     nativeCurrency: { name: "Ethereum", symbol: "ETH", decimals: 18 },
+    ...(import.meta.env.VITE_GANACHE_EXPLORER_URL
+      ? { blockExplorerUrls: [import.meta.env.VITE_GANACHE_EXPLORER_URL] }
+      : {}),
   },
   "0x7a69": {
     chainId: "0x7a69",
@@ -23,10 +25,20 @@ const GANACHE_NETWORKS = {
     rpcUrls: [import.meta.env.VITE_LOCALHOST_RPC_URL || "http://127.0.0.1:8545"],
     nativeCurrency: { name: "Ethereum", symbol: "ETH", decimals: 18 },
   },
+  "0xaa36a7": {
+    chainId: "0xaa36a7",
+    chainName: "Sepolia",
+    rpcUrls: [import.meta.env.VITE_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com"],
+    blockExplorerUrls: ["https://sepolia.etherscan.io"],
+    nativeCurrency: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+  },
 };
 
-const getPreferredChainId = () =>
-  import.meta.env.VITE_GANACHE_CHAIN_ID === "31337" ? "0x7a69" : "0x539";
+const configuredChainId = Number(
+  import.meta.env.VITE_CHAIN_ID || import.meta.env.VITE_GANACHE_CHAIN_ID || 1337
+);
+const preferredChainId = `0x${configuredChainId.toString(16)}`;
+const isConfiguredNetwork = (chainId) => chainId === preferredChainId;
 
 const requestWithTimeout = (request, timeoutMs = 20000) =>
   Promise.race([
@@ -124,7 +136,7 @@ export const WalletProvider = ({ children }) => {
     }
 
     const nextSigner = await browserProvider.getSigner();
-    const nextStatus = GANACHE_CHAIN_IDS.has(nextChainId) ? "connected" : "wrong-network";
+    const nextStatus = isConfiguredNetwork(nextChainId) ? "connected" : "wrong-network";
 
     setAccount(nextAccount);
     setSigner(nextSigner);
@@ -140,18 +152,22 @@ export const WalletProvider = ({ children }) => {
     return { provider: browserProvider, signer: nextSigner, account: nextAccount, chainId: nextChainId };
   }, [notifyOnce, resetWallet, syncWalletRole]);
 
-  const ensureGanacheNetwork = useCallback(async () => {
+  const ensureConfiguredNetwork = useCallback(async () => {
     if (!window.ethereum) {
       throw new Error("MetaMask is not installed.");
     }
 
     const currentChainId = await requestWithTimeout(window.ethereum.request({ method: "eth_chainId" }), 12000);
-    if (GANACHE_CHAIN_IDS.has(currentChainId)) {
+    if (isConfiguredNetwork(currentChainId)) {
       setChainId(currentChainId);
       return currentChainId;
     }
 
-    const preferredChainId = getPreferredChainId();
+    const network = SUPPORTED_NETWORKS[preferredChainId];
+    if (!network) {
+      throw new Error(`Unsupported configured chain ID: ${configuredChainId}`);
+    }
+
     setStatus("switching-network");
 
     try {
@@ -164,7 +180,7 @@ export const WalletProvider = ({ children }) => {
 
       await requestWithTimeout(window.ethereum.request({
         method: "wallet_addEthereumChain",
-        params: [GANACHE_NETWORKS[preferredChainId]],
+        params: [network],
       }), 20000);
     }
 
@@ -184,7 +200,7 @@ export const WalletProvider = ({ children }) => {
 
         setStatus("connecting");
         setError("");
-        await ensureGanacheNetwork();
+        await ensureConfiguredNetwork();
         const state = await refreshProviderState({ requestAccounts: true });
 
         if (state?.account) {
@@ -205,10 +221,10 @@ export const WalletProvider = ({ children }) => {
     })();
 
     return connectPromiseRef.current;
-  }, [ensureGanacheNetwork, notifyOnce, refreshProviderState]);
+  }, [ensureConfiguredNetwork, notifyOnce, refreshProviderState]);
 
   const getActiveSigner = useCallback(async () => {
-    await ensureGanacheNetwork();
+    await ensureConfiguredNetwork();
     const state = await refreshProviderState({ requestAccounts: !account || !provider || !signer });
 
     if (!state?.signer) {
@@ -216,7 +232,7 @@ export const WalletProvider = ({ children }) => {
     }
 
     return state.signer;
-  }, [account, ensureGanacheNetwork, provider, refreshProviderState, signer]);
+  }, [account, ensureConfiguredNetwork, provider, refreshProviderState, signer]);
 
   const disconnectWallet = useCallback(() => {
     resetWallet();
@@ -266,7 +282,7 @@ export const WalletProvider = ({ children }) => {
       await refreshProviderState({ requestAccounts: false }).catch((chainError) => {
         console.error("Wallet chain refresh failed:", chainError);
       });
-      if (!GANACHE_CHAIN_IDS.has(nextChainId)) {
+      if (!isConfiguredNetwork(nextChainId)) {
         setStatus("wrong-network");
         notifyOnce("warning", "Wrong network");
       }
@@ -316,10 +332,11 @@ export const WalletProvider = ({ children }) => {
       isConnected: Boolean(account && provider && signer && status === "connected"),
       connectWallet,
       disconnectWallet,
-      ensureGanacheNetwork,
+      ensureNetwork: ensureConfiguredNetwork,
+      ensureGanacheNetwork: ensureConfiguredNetwork,
       getActiveSigner,
     }),
-    [account, chainId, connectWallet, disconnectWallet, ensureGanacheNetwork, error, getActiveSigner, provider, signer, status]
+    [account, chainId, connectWallet, disconnectWallet, ensureConfiguredNetwork, error, getActiveSigner, provider, signer, status]
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

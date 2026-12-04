@@ -1,6 +1,11 @@
 import { ethers } from "ethers";
 
-export const GANACHE_RPC_URL = import.meta.env.VITE_GANACHE_RPC_URL || "http://127.0.0.1:7545";
+const defaultRpcUrl = import.meta.env.VITE_CHAIN_ID === "11155111"
+  ? "https://ethereum-sepolia-rpc.publicnode.com"
+  : "http://127.0.0.1:7545";
+
+export const GANACHE_RPC_URL =
+  import.meta.env.VITE_RPC_URL || import.meta.env.VITE_GANACHE_RPC_URL || defaultRpcUrl;
 
 let provider;
 

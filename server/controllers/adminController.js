@@ -99,11 +99,11 @@ const getCertificateApprovalErrorResponse = (error) => {
   const code = error?.code || "BLOCKCHAIN_TRANSACTION_FAILED";
   const messageByCode = {
     INSUFFICIENT_FUNDS: "Admin wallet has insufficient ETH for gas fees.",
-    NETWORK_ERROR: "Blockchain network error. Ensure Ganache Local is running and reachable.",
-    TIMEOUT: "Blockchain transaction timed out. Check Ganache and try again.",
-    CHAIN_ID_MISMATCH: error?.message || "Backend blockchain chainId does not match Ganache Local configuration.",
-    CERTIFICATE_CONTRACT_NOT_DEPLOYED: "Certificate contract is not deployed on the configured Ganache Local network.",
-    SIGNER_NOT_CONFIGURED: "Admin minting wallet is not configured. Set PRIVATE_KEY to a funded Ganache wallet.",
+    NETWORK_ERROR: "Blockchain RPC is unavailable. Check the configured network.",
+    TIMEOUT: "Blockchain transaction timed out. Check the network and try again.",
+    CHAIN_ID_MISMATCH: error?.message || "Backend and wallet chain IDs do not match.",
+    CERTIFICATE_CONTRACT_NOT_DEPLOYED: "Certificate contract is not deployed on the configured network.",
+    SIGNER_NOT_CONFIGURED: "Admin minting wallet is not configured with a funded account on the configured network.",
     CERTIFICATE_CONTRACT_NOT_CONFIGURED: "Certificate contract address is not configured.",
   };
 
@@ -115,7 +115,7 @@ const getCertificateApprovalErrorResponse = (error) => {
       code,
       blockchain: {
         expectedChainId: Number(process.env.CHAIN_ID || process.env.GANACHE_CHAIN_ID || 1337),
-        network: process.env.BLOCKCHAIN_NETWORK || "Ganache Local",
+        network: process.env.BLOCKCHAIN_NETWORK || "configured blockchain network",
         walletAddress: error?.walletAddress,
         balanceEth: error?.balanceEth,
         requiredEth: error?.requiredEth,
@@ -137,7 +137,8 @@ const validateAdminWalletChain = (req) => {
   const expectedChainId = Number(process.env.CHAIN_ID || process.env.GANACHE_CHAIN_ID || 1337);
 
   if (connectedChainId && expectedChainId && connectedChainId !== expectedChainId) {
-    const error = new Error(`MetaMask is connected to chain ${connectedChainId}, but Ganache Local chain ${expectedChainId} is required.`);
+    const networkName = process.env.BLOCKCHAIN_NETWORK || `chain ${expectedChainId}`;
+    const error = new Error(`MetaMask is connected to chain ${connectedChainId}, but ${networkName} (${expectedChainId}) is required.`);
     error.code = "CHAIN_ID_MISMATCH";
     error.actualChainId = connectedChainId;
     error.expectedChainId = expectedChainId;
